@@ -1,11 +1,9 @@
-# Akamatis Skopos v2 — factory configuration, firmware 1.2.0.
-# Build with ESPHome 2025.5.2.
 substitutions:
   hotspot_suffix: Hotspot
   device_name: akamatis-smart-device
   friendly_name: Akamatis Smart Device
   project_name: Akamatis.SmartHomeDevice
-  firmware_version: 1.2.0
+  firmware_version: 1.2.1
   firmware_manifest_url: https://firmware.akamatis.com/seeed-c3-ld2450/manifest.json
   tracking_confirm_ms: '1000'
   tracking_lost_ms: '1500'
@@ -40,102 +38,107 @@ esphome:
           skopos_root_navigation.begin(id(skopos_http_base));
     - priority: -200
       then:
-        lambda: |-
-          skopos_initialize_serial();
-          skopos_state_reporter.set_identity(esphome::get_mac_address(), "${firmware_version}",
-                                             skopos_create_boot_id());
-          skopos::TrackingOptions tracking_options;
-          tracking_options.confirm_ms = ${tracking_confirm_ms};
-          tracking_options.lost_ms = ${tracking_lost_ms};
-          tracking_options.zone_debounce_ms = ${tracking_zone_debounce_ms};
-          tracking_options.match_radius_mm = ${tracking_match_radius_mm};
-          tracking_options.max_speed_mm_s = ${tracking_max_speed_mm_s};
-          tracking_options.ghost_filter_enabled = ${ghost_filter_enabled};
-          tracking_options.duplicate_confirm_ms = ${ghost_duplicate_confirm_ms};
-          tracking_options.ghost_frozen_ms = ${ghost_frozen_ms};
-          tracking_options.duplicate_radius_mm = ${ghost_duplicate_radius_mm};
-          tracking_options.frozen_jitter_mm = ${ghost_frozen_jitter_mm};
-          tracking_options.split_movement_mm = ${ghost_split_movement_mm};
-          tracking_options.recovery_movement_mm = ${ghost_recovery_movement_mm};
-          tracking_options.recovery_ms = ${ghost_recovery_ms};
-          skopos_state_reporter.configure_tracking(tracking_options);
-          skopos_zone_commands.configure(
-              []() {
-                skopos::ZoneSettings config;
-                config.rotation = int(id(wall_angle).state);
-                template_::TemplateNumber *angles[] = {id(zone1_rotation_offset), id(zone2_rotation_offset),
-                                                       id(zone3_rotation_offset),
-                                                       id(zone_ex1_rotation_offset)};
-                template_::TemplateNumber *x_coordinates[] = {id(zone1_x), id(zone2_x), id(zone3_x),
-                                                              id(zone_ex1_x)};
-                template_::TemplateNumber *y_coordinates[] = {id(zone1_y), id(zone2_y), id(zone3_y),
-                                                              id(zone_ex1_y)};
-                template_::TemplateNumber *zone_widths[] = {id(zone1_width), id(zone2_width), id(zone3_width),
-                                                            id(zone_ex1_width)};
-                template_::TemplateNumber *zone_heights[] = {id(zone1_height), id(zone2_height),
-                                                             id(zone3_height), id(zone_ex1_height)};
-                template_::TemplateSwitch *enabled_switches[] = {id(zone1_enabled), id(zone2_enabled),
-                                                                 id(zone3_enabled), id(zone_ex1_enable)};
-                for (unsigned i = 0; i < 4; ++i)
-                  config.zones[i] = {enabled_switches[i]->state && (i == 3 || id(zone_fn_enable).state) &&
-                                         zone_widths[i]->state > 0 && zone_heights[i]->state > 0,
-                                     int(x_coordinates[i]->state),
-                                     int(y_coordinates[i]->state),
-                                     int(zone_widths[i]->state),
-                                     int(zone_heights[i]->state),
-                                     (int(std::lround(angles[i]->state * 10)) + config.rotation * 10) % 3600};
-                return config;
-              },
-              [](const skopos::ZoneSettings &config) {
-                auto set = [](template_::TemplateNumber *n, float v) {
-                  auto call = n->make_call();
-                  call.set_value(v);
-                  call.perform();
-                };
-                set(id(wall_angle), config.rotation);
-                template_::TemplateNumber *angles[] = {id(zone1_rotation_offset), id(zone2_rotation_offset),
-                                                       id(zone3_rotation_offset),
-                                                       id(zone_ex1_rotation_offset)};
-                template_::TemplateNumber *x_coordinates[] = {id(zone1_x), id(zone2_x), id(zone3_x),
-                                                              id(zone_ex1_x)};
-                template_::TemplateNumber *y_coordinates[] = {id(zone1_y), id(zone2_y), id(zone3_y),
-                                                              id(zone_ex1_y)};
-                template_::TemplateNumber *zone_widths[] = {id(zone1_width), id(zone2_width), id(zone3_width),
-                                                            id(zone_ex1_width)};
-                template_::TemplateNumber *zone_heights[] = {id(zone1_height), id(zone2_height),
-                                                             id(zone3_height), id(zone_ex1_height)};
-                template_::TemplateSwitch *enabled_switches[] = {id(zone1_enabled), id(zone2_enabled),
-                                                                 id(zone3_enabled), id(zone_ex1_enable)};
-                for (unsigned i = 0; i < 4; ++i) {
-                  const auto &zone_settings = config.zones[i];
-                  set(angles[i],
-                      ((zone_settings.rotation_tenths - config.rotation * 10 + 3600) % 3600) / 10.0f);
-                  set(x_coordinates[i], zone_settings.x);
-                  set(y_coordinates[i], zone_settings.y);
-                  set(zone_widths[i], zone_settings.width);
-                  set(zone_heights[i], zone_settings.height);
-                  if (zone_settings.enabled)
-                    enabled_switches[i]->turn_on();
+        - while:
+            condition:
+              lambda: |-
+                return !skopos::migrate_zone_rotations(
+                    "${entity_name} Angle", {id(zone1_rotation_offset), id(zone2_rotation_offset),
+                                             id(zone3_rotation_offset), id(zone_ex1_rotation_offset)});
+            then:
+              - delay: 1s
+        - lambda: |-
+            skopos_initialize_serial();
+            skopos_state_reporter.set_identity(esphome::get_mac_address(), "${firmware_version}",
+                                               skopos_create_boot_id());
+            skopos::TrackingOptions tracking_options;
+            tracking_options.confirm_ms = ${tracking_confirm_ms};
+            tracking_options.lost_ms = ${tracking_lost_ms};
+            tracking_options.zone_debounce_ms = ${tracking_zone_debounce_ms};
+            tracking_options.match_radius_mm = ${tracking_match_radius_mm};
+            tracking_options.max_speed_mm_s = ${tracking_max_speed_mm_s};
+            tracking_options.ghost_filter_enabled = ${ghost_filter_enabled};
+            tracking_options.duplicate_confirm_ms = ${ghost_duplicate_confirm_ms};
+            tracking_options.ghost_frozen_ms = ${ghost_frozen_ms};
+            tracking_options.duplicate_radius_mm = ${ghost_duplicate_radius_mm};
+            tracking_options.frozen_jitter_mm = ${ghost_frozen_jitter_mm};
+            tracking_options.split_movement_mm = ${ghost_split_movement_mm};
+            tracking_options.recovery_movement_mm = ${ghost_recovery_movement_mm};
+            tracking_options.recovery_ms = ${ghost_recovery_ms};
+            skopos_state_reporter.configure_tracking(tracking_options);
+            skopos_zone_commands.configure(
+                []() {
+                  skopos::ZoneSettings config;
+                  template_::TemplateNumber *angles[] = {id(zone1_rotation_offset), id(zone2_rotation_offset),
+                                                         id(zone3_rotation_offset),
+                                                         id(zone_ex1_rotation_offset)};
+                  template_::TemplateNumber *x_coordinates[] = {id(zone1_x), id(zone2_x), id(zone3_x),
+                                                                id(zone_ex1_x)};
+                  template_::TemplateNumber *y_coordinates[] = {id(zone1_y), id(zone2_y), id(zone3_y),
+                                                                id(zone_ex1_y)};
+                  template_::TemplateNumber *zone_widths[] = {id(zone1_width), id(zone2_width), id(zone3_width),
+                                                              id(zone_ex1_width)};
+                  template_::TemplateNumber *zone_heights[] = {id(zone1_height), id(zone2_height),
+                                                               id(zone3_height), id(zone_ex1_height)};
+                  template_::TemplateSwitch *enabled_switches[] = {id(zone1_enabled), id(zone2_enabled),
+                                                                   id(zone3_enabled), id(zone_ex1_enable)};
+                  for (unsigned i = 0; i < 4; ++i)
+                    config.zones[i] = {enabled_switches[i]->state && (i == 3 || id(zone_fn_enable).state) &&
+                                           zone_widths[i]->state > 0 && zone_heights[i]->state > 0,
+                                       int(x_coordinates[i]->state),
+                                       int(y_coordinates[i]->state),
+                                       int(zone_widths[i]->state),
+                                       int(zone_heights[i]->state),
+                                       int(std::lround(angles[i]->state * 10))};
+                  return config;
+                },
+                [](const skopos::ZoneSettings &config) {
+                  auto set = [](template_::TemplateNumber *n, float v) {
+                    auto call = n->make_call();
+                    call.set_value(v);
+                    call.perform();
+                  };
+                  template_::TemplateNumber *angles[] = {id(zone1_rotation_offset), id(zone2_rotation_offset),
+                                                         id(zone3_rotation_offset),
+                                                         id(zone_ex1_rotation_offset)};
+                  template_::TemplateNumber *x_coordinates[] = {id(zone1_x), id(zone2_x), id(zone3_x),
+                                                                id(zone_ex1_x)};
+                  template_::TemplateNumber *y_coordinates[] = {id(zone1_y), id(zone2_y), id(zone3_y),
+                                                                id(zone_ex1_y)};
+                  template_::TemplateNumber *zone_widths[] = {id(zone1_width), id(zone2_width), id(zone3_width),
+                                                              id(zone_ex1_width)};
+                  template_::TemplateNumber *zone_heights[] = {id(zone1_height), id(zone2_height),
+                                                               id(zone3_height), id(zone_ex1_height)};
+                  template_::TemplateSwitch *enabled_switches[] = {id(zone1_enabled), id(zone2_enabled),
+                                                                   id(zone3_enabled), id(zone_ex1_enable)};
+                  for (unsigned i = 0; i < 4; ++i) {
+                    const auto &zone_settings = config.zones[i];
+                    set(angles[i], zone_settings.rotation_tenths / 10.0f);
+                    set(x_coordinates[i], zone_settings.x);
+                    set(y_coordinates[i], zone_settings.y);
+                    set(zone_widths[i], zone_settings.width);
+                    set(zone_heights[i], zone_settings.height);
+                    if (zone_settings.enabled)
+                      enabled_switches[i]->turn_on();
+                    else
+                      enabled_switches[i]->turn_off();
+                  }
+                  if (config.zones[0].enabled || config.zones[1].enabled || config.zones[2].enabled)
+                    id(zone_fn_enable).turn_on();
                   else
-                    enabled_switches[i]->turn_off();
-                }
-                if (config.zones[0].enabled || config.zones[1].enabled || config.zones[2].enabled)
-                  id(zone_fn_enable).turn_on();
-                else
-                  id(zone_fn_enable).turn_off();
-                return esphome::global_preferences->sync();
-              });
+                    id(zone_fn_enable).turn_off();
+                  return esphome::global_preferences->sync();
+                });
 
-          skopos_initialize_room();
-          skopos_zone_commands.configure_room(
-              []() -> const skopos::RoomSetting & { return skopos_room_setting; },
-              [](const std::string &name) { return skopos_room_setting.set(name); });
-          skopos_web_editor.begin(id(skopos_http_base));
+            skopos_initialize_room();
+            skopos_zone_commands.configure_room(
+                []() -> const skopos::RoomSetting & { return skopos_room_setting; },
+                [](const std::string &name) { return skopos_room_setting.set(name); });
+            skopos_web_editor.begin(id(skopos_http_base));
 
-          id(zone1_target_exist).publish_state(false);
-          id(zone2_target_exist).publish_state(false);
-          id(zone3_target_exist).publish_state(false);
-          id(zone_ex1_target_exist).publish_state(false);
+            id(zone1_target_exist).publish_state(false);
+            id(zone2_target_exist).publish_state(false);
+            id(zone3_target_exist).publish_state(false);
+            id(zone_ex1_target_exist).publish_state(false);
     - priority: -100
       then:
         - delay: 3s
@@ -146,6 +149,7 @@ esphome:
     - ../private/firmware/include/tracking.h
     - ../private/firmware/include/state_reporter.h
     - ../private/firmware/include/serial_transport.h
+    - ../private/firmware/include/zone_rotation_migration.h
     - ../private/firmware/include/zone_settings.h
     - ../private/firmware/include/zone_commands.h
     - ../private/firmware/include/room_settings.h
@@ -305,38 +309,10 @@ text_sensor:
       icon: mdi:ip-network
       disabled_by_default: true
   - platform: template
-    name: ${entity_name} Zone1 Info
-    id: tips_zone1_conf
-    icon: mdi:information-outline
-    entity_category: config
-    lambda: return {"Configure below"};
-    update_interval: 1000s
-  - platform: template
-    name: ${entity_name} Zone2 Info
-    id: tips_zone2_conf
-    icon: mdi:information-outline
-    entity_category: config
-    lambda: return {"Configure below"};
-    update_interval: 1000s
-  - platform: template
-    name: ${entity_name} Zone3 Info
-    id: tips_zone3_conf
-    icon: mdi:information-outline
-    entity_category: config
-    lambda: return {"Configure below"};
-    update_interval: 1000s
-  - platform: template
-    name: ${entity_name} Zout1 Info
-    id: tips_zone_ex1_conf
-    icon: mdi:information-outline
-    entity_category: config
-    lambda: return {"Zone Exclusion 1"};
-    update_interval: 1000s
-  - platform: template
     name: ${entity_name} Any-Presence Info
     id: tips_any_presence_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: return {"Any Presence Config"};
     update_interval: 1000s
   - platform: template
@@ -413,20 +389,6 @@ number:
     initial_value: 0
     restore_value: true
   - platform: template
-    name: ${entity_name} Angle
-    id: wall_angle
-    min_value: 0
-    max_value: 90
-    mode: box
-    device_class: duration
-    entity_category: config
-    unit_of_measurement: °
-    icon: mdi:angle-acute
-    step: 1
-    optimistic: true
-    initial_value: 0
-    restore_value: true
-  - platform: template
     name: ${entity_name} Any Presence Timeout
     id: any_presence_timeout
     min_value: 0
@@ -496,11 +458,6 @@ number:
     optimistic: true
     initial_value: 0
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone1_x).state, id(zone1_y).state, id(zone1_width).state,
-                             id(zone1_height).state, tips_zone1_conf);
   - platform: template
     name: ${entity_name} Zone1 Y
     id: zone1_y
@@ -515,11 +472,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone1_x).state, id(zone1_y).state, id(zone1_width).state,
-                             id(zone1_height).state, tips_zone1_conf);
   - platform: template
     name: ${entity_name} Zone1 Height
     id: zone1_height
@@ -534,11 +486,6 @@ number:
     step: 10
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone1_x).state, id(zone1_y).state, id(zone1_width).state,
-                             id(zone1_height).state, tips_zone1_conf);
   - platform: template
     name: ${entity_name} Zone1 Width
     id: zone1_width
@@ -553,11 +500,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone1_x).state, id(zone1_y).state, id(zone1_width).state,
-                             id(zone1_height).state, tips_zone1_conf);
   - platform: template
     name: ${entity_name} Zone2 X
     id: zone2_x
@@ -572,11 +514,6 @@ number:
     optimistic: true
     initial_value: 0
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone2_x).state, id(zone2_y).state, id(zone2_width).state,
-                             id(zone2_height).state, tips_zone2_conf);
   - platform: template
     name: ${entity_name} Zone2 Y
     id: zone2_y
@@ -591,11 +528,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone2_x).state, id(zone2_y).state, id(zone2_width).state,
-                             id(zone2_height).state, tips_zone2_conf);
   - platform: template
     name: ${entity_name} Zone2 Height
     id: zone2_height
@@ -610,11 +542,6 @@ number:
     step: 10
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone2_x).state, id(zone2_y).state, id(zone2_width).state,
-                             id(zone2_height).state, tips_zone2_conf);
   - platform: template
     name: ${entity_name} Zone2 Width
     id: zone2_width
@@ -629,11 +556,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone2_x).state, id(zone2_y).state, id(zone2_width).state,
-                             id(zone2_height).state, tips_zone2_conf);
   - platform: template
     name: ${entity_name} Zone3 X
     id: zone3_x
@@ -648,11 +570,6 @@ number:
     optimistic: true
     initial_value: 0
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone3_x).state, id(zone3_y).state, id(zone3_width).state,
-                             id(zone3_height).state, tips_zone3_conf);
   - platform: template
     name: ${entity_name} Zone3 Y
     id: zone3_y
@@ -667,11 +584,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone3_x).state, id(zone3_y).state, id(zone3_width).state,
-                             id(zone3_height).state, tips_zone3_conf);
   - platform: template
     name: ${entity_name} Zone3 Height
     id: zone3_height
@@ -686,11 +598,6 @@ number:
     step: 10
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone3_x).state, id(zone3_y).state, id(zone3_width).state,
-                             id(zone3_height).state, tips_zone3_conf);
   - platform: template
     name: ${entity_name} Zone3 Width
     id: zone3_width
@@ -705,11 +612,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: |-
-            check_zone_valid(id(zone3_x).state, id(zone3_y).state, id(zone3_width).state,
-                             id(zone3_height).state, tips_zone3_conf);
   - platform: template
     name: ${entity_name} Zout1 X
     id: zone_ex1_x
@@ -724,9 +626,6 @@ number:
     optimistic: true
     initial_value: 0
     restore_value: true
-    on_value:
-      then:
-        - lambda: check_zout_valid(1, tips_zone_ex1_conf);
   - platform: template
     name: ${entity_name} Zout1 Y
     id: zone_ex1_y
@@ -741,9 +640,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: check_zout_valid(1, tips_zone_ex1_conf);
   - platform: template
     name: ${entity_name} Zout1 Height
     id: zone_ex1_height
@@ -758,9 +654,6 @@ number:
     step: 10
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: check_zout_valid(1, tips_zone_ex1_conf);
   - platform: template
     name: ${entity_name} Zout1 Width
     id: zone_ex1_width
@@ -775,9 +668,6 @@ number:
     initial_value: 0
     optimistic: true
     restore_value: true
-    on_value:
-      then:
-        - lambda: check_zout_valid(1, tips_zone_ex1_conf);
 binary_sensor:
   - platform: template
     name: ${entity_name} Any Presence
@@ -1058,7 +948,7 @@ uart:
         - 0XCC
     sequence:
       - lambda: |-
-          if (!skopos::valid_frame(bytes.data(), bytes.size()))
+          if (!skopos_zone_commands.ready() || !skopos::valid_frame(bytes.data(), bytes.size()))
             return;
           static template_::TemplateNumber *zone_x[] = {id(zone1_x), id(zone2_x), id(zone3_x)};
           static template_::TemplateNumber *zone_y[] = {id(zone1_y), id(zone2_y), id(zone3_y)};
@@ -1255,6 +1145,8 @@ interval:
   - interval: 20ms
     then:
       - lambda: |-
+          if (!skopos_zone_commands.ready())
+            return;
           skopos_web_editor.poll_commands();
           skopos_poll_serial_commands();
           skopos::Snapshot state;
