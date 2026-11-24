@@ -2,7 +2,7 @@ substitutions:
   device_name: akamatis-smart-device
   friendly_name: Akamatis Smart Device
   project_name: Akamatis.SmartHomeDevice
-  firmware_version: 1.1.0
+  firmware_version: 1.1.1
   firmware_manifest_url: https://firmware.akamatis.com/seeed-c3-ld2450/manifest.json
   entity_name: ""
   tx_pin_ld2450: GPIO21
@@ -119,7 +119,7 @@ text_sensor:
     name: ${entity_name} Zone1 Info
     id: tips_zone1_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: |-
       return {"Configure below" };
     update_interval: 1000s
@@ -127,7 +127,7 @@ text_sensor:
     name: ${entity_name} Zone2 Info
     id: tips_zone2_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: |-
       return {"Configure below" };
     update_interval: 1000s
@@ -135,7 +135,7 @@ text_sensor:
     name: ${entity_name} Zone3 Info
     id: tips_zone3_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: |-
       return {"Configure below" };
     update_interval: 1000s
@@ -143,7 +143,7 @@ text_sensor:
     name: ${entity_name} Zout1 Info
     id: tips_zone_ex1_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: |-
       return {"Zone Exclusion 1" };
     update_interval: 1000s
@@ -151,7 +151,7 @@ text_sensor:
     name: ${entity_name} Any-Presence Info
     id: tips_any_presence_conf
     icon: mdi:information-outline
-    entity_category: config
+    entity_category: diagnostic
     lambda: |-
       return {"Any Presence Config" };
     update_interval: 1000s
@@ -187,7 +187,6 @@ number:
     min_value: 0
     max_value: 90
     mode: box
-    device_class: duration
     entity_category: config
     unit_of_measurement: °
     icon: mdi:angle-acute
