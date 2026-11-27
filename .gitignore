@@ -11,3 +11,6 @@ __pycache__/
 
 # Local Litos tuner source; private backup/version control is managed separately.
 /seeed-c3-ld2410-veml7700/private/
+
+# Synology Drive
+.SynologyWorkingDirectory/

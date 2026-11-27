@@ -2,7 +2,7 @@ substitutions:
   device_name: akamatis-smart-device
   friendly_name: Akamatis Smart Device
   project_name: Akamatis.SmartHomeDevice
-  firmware_version: "1.0.0"
+  firmware_version: "1.1.0"
   firmware_manifest_url: https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/manifest.json
   esp32_tx_pin: GPIO21
   esp32_rx_pin: GPIO20
@@ -320,6 +320,7 @@ select:
   - platform: ld2410
     distance_resolution:
       name: Distance resolution
+      id: radar_distance_resolution
       disabled_by_default: true
 
     baud_rate:
@@ -330,10 +331,13 @@ binary_sensor:
   - platform: ld2410
     has_target:
       name: "030: Radar - Presence"
+      id: radar_presence
     has_moving_target:
       name: "032: Radar - Moving Target"
+      id: radar_moving
     has_still_target:
       name: "035: Radar - Still Target"
+      id: radar_still
 
 text_sensor:
   - platform: debug
@@ -407,6 +411,7 @@ ap01d:
 
   motion:
     name: "020: PIR - Motion"
+    id: hps_v4pl_pir_motion
 
   pir_bpf:
     id: ap01d_pir_bpf
@@ -496,10 +501,13 @@ number:
   - platform: ld2410
     timeout:
       name: "023: Radar - Presence Hold"
+      id: radar_presence_hold
     max_move_distance_gate:
       name: "024: Radar - Max Move Gate"
+      id: radar_max_move
     max_still_distance_gate:
       name: "025: Radar - Max Still Gate"
+      id: radar_max_still
 
     g0:
       move_threshold:
@@ -633,8 +641,10 @@ sensor:
   - platform: ld2410
     moving_distance:
       name: "033: Radar - Moving Distance"
+      id: radar_moving_distance
     still_distance:
       name: "036: Radar - Still Distance"
+      id: radar_still_distance
     moving_energy:
       name: "034: Radar - Moving Energy"
     still_energy:
@@ -714,3 +724,7 @@ sensor:
       still_energy:
         name: G8 still energy
         id: g8_still_energy
+
+packages:
+  pir_tuner: !include ../private/bindings/hps-v4pl.yaml
+  radar_tuner: !include ../private/bindings/hps-v4pl-radar.yaml
