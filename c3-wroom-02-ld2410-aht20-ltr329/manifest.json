@@ -1,13 +1,13 @@
 {
   "name": "Akamatis Smart Device",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "md5": "c36f126acfdae60f178bbfcdea9a04b3",
+        "md5": "56860aa8d6e4fa4469506c9ad51ff88a",
         "path": "firmware.ota.bin",
-        "summary": "Initial firmware for hardware c3-wroom-02-ld2410-aht20-ltr329."
+        "summary": "Adds WiFi signal strength (RSSI) and other diagnostic entities."
       }
     }
   ]
