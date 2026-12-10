@@ -1,0 +1,14 @@
+{
+  "name": "Akamatis Smart Device",
+  "version": "1.0.0",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "ota": {
+        "md5": "e43a3d14ca77959d56bcf1dfc6878b03",
+        "path": "firmware.ota.bin",
+        "summary": "Initial firmware for hardware c3-wroom-02-ld2410-ltr329."
+      }
+    }
+  ]
+}
