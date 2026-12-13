@@ -581,4 +581,4 @@ sensor:
         id: g8_still_energy
 
 packages:
-  radar_tuner: !include ../private/bindings/litos-v3.yaml
+  radar_tuner: !include ../../private/radar-tuner/bindings/litos-v3.yaml
