@@ -5,7 +5,7 @@
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "md5": "e43a3d14ca77959d56bcf1dfc6878b03",
+        "md5": "e66e32489e32c27b4847f9873ac9fdf0",
         "path": "firmware.ota.bin",
         "summary": "Initial firmware for hardware c3-wroom-02-ld2410-ltr329."
       }
