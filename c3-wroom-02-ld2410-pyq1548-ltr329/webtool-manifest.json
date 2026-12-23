@@ -1,6 +1,6 @@
 {
   "name": "Akamatis Firmware",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": false,
   "builds": [
@@ -13,5 +13,13 @@
         }
       ]
     }
-  ]
+  ],
+  "akamatis_compatibility": {
+    "since": "1.2.0",
+    "heading": "Important: Home Assistant compatibility changes",
+    "description": "If you’re upgrading from firmware earlier than 1.2.0, HPS v4PL will reorganize PIR and radar entities into connected devices. Existing Home Assistant automations that use affected entities or devices may need to be reconfigured.",
+    "steps": "Before updating, review your automations and make a Home Assistant backup. After updating, reselect any affected entities or devices and test your automations.",
+    "release_url": "https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/releases/1.2.0/",
+    "entity_reference_url": "https://entity-reference.akamatis.com/?layout=hps-v4pl"
+  }
 }

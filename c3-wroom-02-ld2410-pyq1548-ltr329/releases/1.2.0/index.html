@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HPS v4PL firmware 1.2.0 release notes · Akamatis</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: #f5f8fc; color: #121826; font: 16px/1.55 Arial, Helvetica, sans-serif; }
+    main { max-width: 740px; margin: auto; padding: clamp(16px, 4vw, 36px); border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+    h1 { margin: 0 0 20px; font-size: clamp(1.65rem, 4vw, 2.125rem); line-height: 1.2; }
+    h2 { margin: 24px 0 8px; font-size: 1.3rem; line-height: 1.25; }
+    p { margin: 8px 0; }
+    a { color: #125d85; text-underline-offset: 3px; }
+    li + li { margin-top: 8px; }
+    .warning { padding: 16px; border: 1px solid #f2d698; border-radius: 8px; background: #fff7e6; }
+    .warning h2 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HPS v4PL firmware 1.2.0</h1>
+    <section class="warning" aria-labelledby="breaking">
+      <h2 id="breaking">Breaking changes</h2>
+      <p>Firmware 1.2.0 reorganizes the Home Assistant device page. The main readings remain on the HPS v4PL device. Additional entities are grouped under the connected devices <strong>PIR Details</strong> and <strong>Radar Details</strong>.</p>
+      <p>If you’re upgrading from earlier firmware, automations using affected PIR or radar entities or devices may need to be reconfigured. Review those automations and make a Home Assistant backup before updating.</p>
+      <p><a href="https://entity-reference.akamatis.com/?layout=hps-v4pl">See the HPS v4PL Entity Reference</a></p>
+    </section>
+    <section aria-labelledby="features">
+      <h2 id="features">What’s new</h2>
+      <ul>
+        <li><strong>Combined Presence.</strong> PIR and radar confirm a new presence event. <strong>Either sensor detects</strong> keeps it on until both clear. <strong>Both sensors detect</strong> keeps it on while both remain detected. The individual PIR Motion and Radar Presence entities remain available.</li>
+        <li><strong>Up to one hour of PIR Motion Hold.</strong> Set a hold of up to 3,600 seconds.</li>
+        <li><strong>Updated tuners and Home Assistant layout.</strong> The embedded PIR Tuner now has Combined Presence and PIR Settings tabs. The new connected devices group the additional PIR and radar readings and settings.</li>
+        <li><strong>Updated guides.</strong> See the <a href="https://pir-tuner.guides.akamatis.com/">PIR Tuner guide</a> and <a href="https://combined-presence.guides.akamatis.com/">Combined Presence guide</a>.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="migration">
+      <h2 id="migration">After updating</h2>
+      <ol>
+        <li>Open the ESPHome device in Home Assistant and confirm firmware 1.2.0, PIR Motion, Radar Presence, and the connected device entries.</li>
+        <li>Check both entity-based and device-based triggers, conditions, and actions in your automations. Reselect any reference that is missing or no longer responds. Keep any custom names Home Assistant retained.</li>
+        <li>Check your PIR and radar settings, then test each affected automation and the detection behavior you use.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

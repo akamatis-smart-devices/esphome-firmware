@@ -2,7 +2,7 @@ substitutions:
   device_name: akamatis-smart-device
   friendly_name: Akamatis Smart Device
   project_name: Akamatis.SmartHomeDevice
-  firmware_version: "1.1.0"
+  firmware_version: "1.2.0"
   firmware_manifest_url: https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/manifest.json
   esp32_tx_pin: GPIO21
   esp32_rx_pin: GPIO20
@@ -12,6 +12,11 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   name_add_mac_suffix: True
+  devices:
+    - id: hps_v4pl_pir_details
+      name: PIR Details
+    - id: hps_v4pl_radar_details
+      name: Radar Details
   project:
     name: ${project_name}
     version: ${firmware_version}
@@ -99,7 +104,7 @@ http_request:
 update:
   - platform: http_request
     id: firmware_update
-    name: "06: MCU Firmware"
+    name: "03: MCU - Firmware"
     source: "${firmware_manifest_url}"
     update_interval: 6h
     device_class: firmware
@@ -109,6 +114,7 @@ external_components:
   - source:
       type: git
       url: https://github.com/akamatis-smart-devices/esphome-custom.git
+      ref: main
       path: components
     components: [ld2410, ap01d_core, ap01d]
 
@@ -152,32 +158,36 @@ uart:
 ld2410:
   uart_id: uart_bus
   id: ld2410_comp
+  throttle: 100ms
 
 button:
   - platform: ld2410
     query_params:
       name: "01: Radar - Refresh values"
+      device_id: hps_v4pl_radar_details
       id: radar_query_params
       icon: mdi:database-sync-outline
       entity_category: ""
 
     restart:
       name: "02: Radar - Restart"
+      device_id: hps_v4pl_radar_details
       id: radar_restart
       entity_category: ""
 
     factory_reset:
       name: "03: Radar - Factory reset"
+      device_id: hps_v4pl_radar_details
       id: radar_factory_reset
       entity_category: ""
 
   - platform: restart
-    name: "04: ESP32 - Restart"
+    name: "01: MCU - Restart"
     id: restart_esp32
     entity_category: ""
 
   - platform: factory_reset
-    name: "05: ESP32 - Factory reset"
+    name: "02: MCU - Factory reset"
     entity_category: ""
 
 interval:
@@ -319,35 +329,47 @@ script:
 select:
   - platform: ld2410
     distance_resolution:
-      name: Distance resolution
+      name: "09: Distance resolution"
+      device_id: hps_v4pl_radar_details
       id: radar_distance_resolution
       disabled_by_default: true
 
     baud_rate:
-      name: Baud rate
+      name: "10: Baud rate"
+      device_id: hps_v4pl_radar_details
       disabled_by_default: true
 
 binary_sensor:
+  - platform: template
+    name: "02: Combined Presence"
+    id: hps_v4pl_combined_presence
+    device_class: motion
+
   - platform: ld2410
     has_target:
-      name: "030: Radar - Presence"
+      name: "04: Radar Presence"
       id: radar_presence
+      device_class: motion
+      icon: ""
     has_moving_target:
-      name: "032: Radar - Moving Target"
+      name: "02: Radar - Moving Target"
+      device_id: hps_v4pl_radar_details
       id: radar_moving
     has_still_target:
-      name: "035: Radar - Still Target"
+      name: "05: Radar - Still Target"
+      device_id: hps_v4pl_radar_details
       id: radar_still
 
 text_sensor:
   - platform: debug
     reset_reason:
-      name: "ESP32 - Last Reset Reason"
+      name: "02: ESP32 - Last Reset Reason"
       entity_category: diagnostic
       disabled_by_default: true
 
   - platform: template
     name: "01: Calibration status"
+    device_id: hps_v4pl_radar_details
     id: calibration_status
     icon: mdi:auto-fix
     entity_category: diagnostic
@@ -355,12 +377,15 @@ text_sensor:
   - platform: ld2410
     version:
       name: "02: Radar Firmware"
+      device_id: hps_v4pl_radar_details
     mac_address:
       name: "03: MAC address"
+      device_id: hps_v4pl_radar_details
 
 switch:
   - platform: template
-    name: "020: Radar - Auto Calibration"
+    name: "01: Radar - Auto Calibration"
+    device_id: hps_v4pl_radar_details
     id: auto_calibration
     icon: mdi:auto-fix
     entity_category: config
@@ -393,10 +418,12 @@ switch:
   - platform: ld2410
     engineering_mode:
       id: engineering_mode
-      name: "026: Radar - Engineering Mode"
+      name: "07: Radar - Engineering Mode"
+      device_id: hps_v4pl_radar_details
 
     bluetooth:
-      name: Bluetooth
+      name: "08: Bluetooth"
+      device_id: hps_v4pl_radar_details
       disabled_by_default: true
 
 ap01d:
@@ -410,16 +437,19 @@ ap01d:
   motion_hold: 5s
 
   motion:
-    name: "020: PIR - Motion"
+    name: "03: PIR Motion"
     id: hps_v4pl_pir_motion
+    device_class: motion
 
   pir_bpf:
     id: ap01d_pir_bpf
-    name: "022: PIR - Raw Signal"
+    name: "02: PIR - Raw Signal"
+    device_id: hps_v4pl_pir_details
     disabled_by_default: true
 
   config_ok:
-    name: "023: PIR - Data Status"
+    name: "01: PIR - Data Status"
+    device_id: hps_v4pl_pir_details
     device_class: problem
     entity_category: diagnostic
     disabled_by_default: true
@@ -429,7 +459,8 @@ ap01d:
 
 number:
   - platform: template
-    name: "010: PIR - Motion Threshold"
+    name: "01: PIR - Motion Threshold"
+    device_id: hps_v4pl_pir_details
     id: AP01D_motion_threshold
     entity_category: config
     optimistic: true
@@ -443,7 +474,8 @@ number:
           id(pir_sensor).set_motion_threshold((int16_t) x);
 
   - platform: template
-    name: "011: PIR - Required Samples"
+    name: "02: PIR - Required Samples"
+    device_id: hps_v4pl_pir_details
     id: AP01D_required_hits
     entity_category: config
     optimistic: true
@@ -457,14 +489,15 @@ number:
           id(pir_sensor).set_required_hits((uint8_t) x);
 
   - platform: template
-    name: "012: PIR - Motion Hold"
+    name: "03: PIR - Motion Hold"
+    device_id: hps_v4pl_pir_details
     id: AP01D_motion_hold
     entity_category: config
     optimistic: true
     restore_value: true
     initial_value: 5
     min_value: 0
-    max_value: 30
+    max_value: 3600
     step: 1
     mode: box
     unit_of_measurement: "s"
@@ -473,7 +506,8 @@ number:
           id(pir_sensor).set_motion_hold_ms((uint32_t) (x * 1000.0f));
 
   - platform: template
-    name: "021: Radar - Calibration Time"
+    name: "02: Radar - Calibration Time"
+    device_id: hps_v4pl_radar_details
     id: calibration_duration
     entity_category: config
     icon: mdi:auto-fix
@@ -486,7 +520,8 @@ number:
     initial_value: 1
 
   - platform: template
-    name: "022: Radar - Calibration Margin"
+    name: "03: Radar - Calibration Margin"
+    device_id: hps_v4pl_radar_details
     id: noise_margin
     entity_category: config
     icon: mdi:auto-fix
@@ -500,85 +535,106 @@ number:
 
   - platform: ld2410
     timeout:
-      name: "023: Radar - Presence Hold"
+      name: "04: Radar - Presence Hold"
+      device_id: hps_v4pl_radar_details
       id: radar_presence_hold
     max_move_distance_gate:
-      name: "024: Radar - Max Move Gate"
+      name: "05: Radar - Max Move Gate"
+      device_id: hps_v4pl_radar_details
       id: radar_max_move
     max_still_distance_gate:
-      name: "025: Radar - Max Still Gate"
+      name: "06: Radar - Max Still Gate"
+      device_id: hps_v4pl_radar_details
       id: radar_max_still
 
     g0:
       move_threshold:
         name: G0 move threshold
+        device_id: hps_v4pl_radar_details
         id: g0_move_thr
       still_threshold:
         name: G0 still threshold
+        device_id: hps_v4pl_radar_details
         id: g0_still_thr
 
     g1:
       move_threshold:
         name: G1 move threshold
+        device_id: hps_v4pl_radar_details
         id: g1_move_thr
       still_threshold:
         name: G1 still threshold
+        device_id: hps_v4pl_radar_details
         id: g1_still_thr
 
     g2:
       move_threshold:
         name: G2 move threshold
+        device_id: hps_v4pl_radar_details
         id: g2_move_thr
       still_threshold:
         name: G2 still threshold
+        device_id: hps_v4pl_radar_details
         id: g2_still_thr
 
     g3:
       move_threshold:
         name: G3 move threshold
+        device_id: hps_v4pl_radar_details
         id: g3_move_thr
       still_threshold:
         name: G3 still threshold
+        device_id: hps_v4pl_radar_details
         id: g3_still_thr
 
     g4:
       move_threshold:
         name: G4 move threshold
+        device_id: hps_v4pl_radar_details
         id: g4_move_thr
       still_threshold:
         name: G4 still threshold
+        device_id: hps_v4pl_radar_details
         id: g4_still_thr
 
     g5:
       move_threshold:
         name: G5 move threshold
+        device_id: hps_v4pl_radar_details
         id: g5_move_thr
       still_threshold:
         name: G5 still threshold
+        device_id: hps_v4pl_radar_details
         id: g5_still_thr
 
     g6:
       move_threshold:
         name: G6 move threshold
+        device_id: hps_v4pl_radar_details
         id: g6_move_thr
       still_threshold:
         name: G6 still threshold
+        device_id: hps_v4pl_radar_details
         id: g6_still_thr
 
     g7:
       move_threshold:
         name: G7 move threshold
+        device_id: hps_v4pl_radar_details
         id: g7_move_thr
       still_threshold:
         name: G7 still threshold
+        device_id: hps_v4pl_radar_details
         id: g7_still_thr
 
     g8:
       move_threshold:
         name: G8 move threshold
+        device_id: hps_v4pl_radar_details
         id: g8_move_thr
       still_threshold:
         name: G8 still threshold
+        device_id: hps_v4pl_radar_details
         id: g8_still_thr
 
 i2c:
@@ -590,7 +646,7 @@ i2c:
 sensor:
   - platform: debug
     free:
-      name: "ESP32 - Free Heap"
+      name: "03: ESP32 - Free Heap"
       entity_category: diagnostic
       disabled_by_default: true
 
@@ -600,7 +656,8 @@ sensor:
   # four updates per second.
   - platform: copy
     source_id: ap01d_pir_bpf
-    name: "021: PIR - Signal Strength"
+    name: "01: PIR - Signal Strength"
+    device_id: hps_v4pl_pir_details
     filters:
       - lambda: return fabsf(x);
       - max:
@@ -627,7 +684,7 @@ sensor:
       accuracy_decimals: 1
 
   - platform: wifi_signal
-    name: "WiFi RSSI"
+    name: "01: WiFi RSSI"
     update_interval: 5s
 
   - platform: uptime
@@ -640,91 +697,114 @@ sensor:
   # Main Unit: human presence (ld2401/ld2410)
   - platform: ld2410
     moving_distance:
-      name: "033: Radar - Moving Distance"
+      name: "03: Radar - Moving Distance"
+      device_id: hps_v4pl_radar_details
       id: radar_moving_distance
     still_distance:
-      name: "036: Radar - Still Distance"
+      name: "06: Radar - Still Distance"
+      device_id: hps_v4pl_radar_details
       id: radar_still_distance
     moving_energy:
-      name: "034: Radar - Moving Energy"
+      name: "04: Radar - Moving Energy"
+      device_id: hps_v4pl_radar_details
     still_energy:
-      name: "037: Radar - Still Energy"
+      name: "07: Radar - Still Energy"
+      device_id: hps_v4pl_radar_details
     detection_distance:
       id: detection_distance
-      name: "031: Radar - Detection Distance"
+      name: "01: Radar - Detection Distance"
+      device_id: hps_v4pl_radar_details
 
     g0:
       move_energy:
         name: G0 move energy
+        device_id: hps_v4pl_radar_details
         id: g0_move_energy
       still_energy:
         name: G0 still energy
+        device_id: hps_v4pl_radar_details
         id: g0_still_energy
 
     g1:
       move_energy:
         name: G1 move energy
+        device_id: hps_v4pl_radar_details
         id: g1_move_energy
       still_energy:
         name: G1 still energy
+        device_id: hps_v4pl_radar_details
         id: g1_still_energy
 
     g2:
       move_energy:
         name: G2 move energy
+        device_id: hps_v4pl_radar_details
         id: g2_move_energy
       still_energy:
         name: G2 still energy
+        device_id: hps_v4pl_radar_details
         id: g2_still_energy
 
     g3:
       move_energy:
         name: G3 move energy
+        device_id: hps_v4pl_radar_details
         id: g3_move_energy
       still_energy:
         name: G3 still energy
+        device_id: hps_v4pl_radar_details
         id: g3_still_energy
 
     g4:
       move_energy:
         name: G4 move energy
+        device_id: hps_v4pl_radar_details
         id: g4_move_energy
       still_energy:
         name: G4 still energy
+        device_id: hps_v4pl_radar_details
         id: g4_still_energy
 
     g5:
       move_energy:
         name: G5 move energy
+        device_id: hps_v4pl_radar_details
         id: g5_move_energy
       still_energy:
         name: G5 still energy
+        device_id: hps_v4pl_radar_details
         id: g5_still_energy
 
     g6:
       move_energy:
         name: G6 move energy
+        device_id: hps_v4pl_radar_details
         id: g6_move_energy
       still_energy:
         name: G6 still energy
+        device_id: hps_v4pl_radar_details
         id: g6_still_energy
 
     g7:
       move_energy:
         name: G7 move energy
+        device_id: hps_v4pl_radar_details
         id: g7_move_energy
       still_energy:
         name: G7 still energy
+        device_id: hps_v4pl_radar_details
         id: g7_still_energy
 
     g8:
       move_energy:
         name: G8 move energy
+        device_id: hps_v4pl_radar_details
         id: g8_move_energy
       still_energy:
         name: G8 still energy
+        device_id: hps_v4pl_radar_details
         id: g8_still_energy
 
 packages:
-  pir_tuner: !include ../private/bindings/hps-v4pl.yaml
-  radar_tuner: !include ../private/bindings/hps-v4pl-radar.yaml
+  pir_tuner: !include ../../private/pir-tuner/bindings/hps-v4pl.yaml
+  radar_tuner: !include ../../private/radar-tuner/bindings/hps-v4pl-radar.yaml

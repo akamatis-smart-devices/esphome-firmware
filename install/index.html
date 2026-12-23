@@ -143,6 +143,16 @@
 
       <p id="modelName" class="model-name"></p>
 
+      <aside class="warning" id="hpsV4plCompatibility" aria-labelledby="compatibilityHeading" hidden>
+        <strong id="compatibilityHeading"></strong>
+        <p id="compatibilityDescription"></p>
+        <p id="compatibilitySteps"></p>
+        <p><a id="compatibilityNotes" target="_blank" rel="noopener">Release notes</a> ·
+          <a id="compatibilityReference" target="_blank" rel="noopener">HPS v4PL Entity Reference</a></p>
+        <button class="install-button" id="confirmCompatibility" type="button">Continue to installation</button>
+      </aside>
+      <p id="manifestStatus" role="status" hidden></p>
+
       <p>
         Connect your device to the computer using a USB data cable,
         then follow the steps below.
@@ -294,6 +304,68 @@
         .replace(/-+/g, "-");
     }
 
+    async function prepareHpsV4plInstall(installButton, manifestUrl) {
+      const status = document.getElementById("manifestStatus");
+      const manifestAddress = new URL(manifestUrl, window.location.href);
+      installButton.hidden = true;
+      status.textContent = "Checking available HPS v4PL firmware…";
+      status.hidden = false;
+
+      try {
+        const response = await fetch(manifestAddress, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) throw new Error("Firmware manifest unavailable");
+        const manifest = await response.json();
+        const version = /^(\d+)\.(\d+)\.\d+$/.exec(manifest.version);
+        if (!version) throw new Error("Unrecognized firmware version");
+        const [, major, minor] = version.map(Number);
+        const needsNotice = major > 1 || (major === 1 && minor >= 2);
+
+        if (needsNotice) {
+          const notice = manifest.akamatis_compatibility;
+          const notes = new URL(notice?.release_url);
+          const reference = new URL(notice?.entity_reference_url);
+          if (!notice || ![notice.heading, notice.description, notice.steps].every(text => typeof text === "string" && text.trim()) ||
+              notes.origin !== manifestAddress.origin || reference.origin !== "https://entity-reference.akamatis.com") {
+            throw new Error("Firmware compatibility notice unavailable");
+          }
+          document.getElementById("compatibilityHeading").textContent = notice.heading;
+          document.getElementById("compatibilityDescription").textContent = notice.description;
+          document.getElementById("compatibilitySteps").textContent = notice.steps;
+          document.getElementById("compatibilityNotes").href = notes.href;
+          document.getElementById("compatibilityReference").href = reference.href;
+        }
+
+        // Pass the same offer that was checked to ESP Web Tools. Its part URLs
+        // must be absolute when the manifest itself has a Blob URL.
+        for (const build of manifest.builds) {
+          for (const part of build.parts) {
+            part.path = new URL(part.path, manifestAddress).href;
+          }
+        }
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+        installButton.setAttribute("manifest", URL.createObjectURL(blob));
+
+        if (needsNotice) {
+          document.getElementById("hpsV4plCompatibility").hidden = false;
+          const confirm = document.getElementById("confirmCompatibility");
+          confirm.addEventListener("click", () => {
+            confirm.hidden = true;
+            installButton.hidden = false;
+            installButton.querySelector('[slot="activate"]').focus();
+          }, { once: true });
+        } else {
+          installButton.hidden = false;
+        }
+        status.hidden = true;
+      } catch {
+        status.classList.add("error");
+        status.textContent = "Couldn’t verify the available HPS v4PL firmware. Reload this page before installing.";
+      }
+    }
+
     function initializeInstaller() {
       const parameters = new URLSearchParams(window.location.search);
       const modelId = normalizeModelId(parameters.get("model"));
@@ -321,9 +393,12 @@
       document.getElementById("technicalDetails").textContent =
         `Hardware package: ${model.folder}`;
 
-      document
-        .getElementById("installButton")
-        .setAttribute("manifest", manifestUrl);
+      const installButton = document.getElementById("installButton");
+      if (modelId === "hps-v4pl") {
+        prepareHpsV4plInstall(installButton, manifestUrl);
+      } else {
+        installButton.setAttribute("manifest", manifestUrl);
+      }
 
       installerContainer.hidden = false;
     }

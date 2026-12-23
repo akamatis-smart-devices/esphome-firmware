@@ -1,13 +1,14 @@
 {
   "name": "Akamatis Smart Device",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "md5": "282f6bcc2567ab88868d7ed9e8e7a9b3",
+        "md5": "b2ddad9306bc9a5b181a885f7ac19836",
         "path": "firmware.ota.bin",
-        "summary": "Adds built-in PIR and radar tuners. To open them, click Visit on your HPS v4PL device page in Home Assistant."
+        "summary": "BREAKING CHANGES: HPS v4PL Home Assistant entities are reorganized into connected devices. Existing automations may need reconfiguration. Review the release notes before updating.",
+        "release_url": "https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/releases/1.2.0/"
       }
     }
   ]
