@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HPS v4PL firmware 1.2.1 release notes · Akamatis</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: #f5f8fc; color: #121826; font: 16px/1.55 Arial, Helvetica, sans-serif; }
+    main { max-width: 740px; margin: auto; padding: clamp(16px, 4vw, 36px); border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+    h1 { margin: 0 0 20px; font-size: clamp(1.65rem, 4vw, 2.125rem); line-height: 1.2; }
+    h2 { margin: 24px 0 8px; font-size: 1.3rem; line-height: 1.25; }
+    p { margin: 8px 0; }
+    a { color: #125d85; text-underline-offset: 3px; }
+    li + li { margin-top: 8px; }
+    .warning { padding: 16px; border: 1px solid #f2d698; border-radius: 8px; background: #fff7e6; }
+    .warning h2 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>HPS v4PL — Firmware 1.2.1</h1>
+    <section aria-labelledby="fixes">
+      <h2 id="fixes">What’s fixed</h2>
+      <ul>
+        <li>Fixed an issue where invalid PIR readings could prematurely clear PIR Motion and Combined Presence while Motion Hold was still active.</li>
+        <li>Motion Hold now runs for the configured duration even during invalid readings. Invalid readings do not extend the hold.</li>
+        <li>PIR Data Status continues to report sensor configuration mismatches.</li>
+      </ul>
+      <p>The Home Assistant entity layout is unchanged from firmware 1.2.0.</p>
+    </section>
+    <section class="warning" aria-labelledby="compatibility">
+      <h2 id="compatibility">Upgrading from firmware earlier than 1.2.0?</h2>
+      <p>Existing Home Assistant automations that use affected PIR or radar entities may need reconfiguration because firmware 1.2.0 reorganized those entities. Review the original compatibility notice and back up Home Assistant before updating.</p>
+      <p><a href="../1.2.0/">View v1.2.0 release notes and compatibility changes</a></p>
+    </section>
+  </main>
+</body>
+</html>

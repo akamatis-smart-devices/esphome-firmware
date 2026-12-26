@@ -1,14 +1,14 @@
 {
   "name": "Akamatis Smart Device",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "md5": "b2ddad9306bc9a5b181a885f7ac19836",
+        "md5": "3a340c1dfb27a12cf88c073a4736197d",
         "path": "firmware.ota.bin",
-        "summary": "BREAKING CHANGES: HPS v4PL Home Assistant entities are reorganized into connected devices. Existing automations may need reconfiguration. Review the release notes before updating.",
-        "release_url": "https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/releases/1.2.0/"
+        "summary": "Fixed premature PIR Motion clearing caused by invalid sensor readings. If upgrading from firmware earlier than 1.2.0, existing Home Assistant automations may need reconfiguration. See release notes.",
+        "release_url": "https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/releases/1.2.1/"
       }
     }
   ]

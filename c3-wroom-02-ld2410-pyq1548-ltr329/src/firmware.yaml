@@ -2,7 +2,7 @@ substitutions:
   device_name: akamatis-smart-device
   friendly_name: Akamatis Smart Device
   project_name: Akamatis.SmartHomeDevice
-  firmware_version: "1.2.0"
+  firmware_version: "1.2.1"
   firmware_manifest_url: https://firmware.akamatis.com/c3-wroom-02-ld2410-pyq1548-ltr329/manifest.json
   esp32_tx_pin: GPIO21
   esp32_rx_pin: GPIO20
