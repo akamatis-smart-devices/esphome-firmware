@@ -1,0 +1,175 @@
+substitutions:
+  hotspot_suffix: Hotspot
+  device_name: akamatis-smart-device
+  friendly_name: Akamatis Smart Device
+  project_name: Akamatis.SmartHomeDevice
+  firmware_version: 1.0.0
+  firmware_manifest_url: https://firmware.akamatis.com/c3-wroom-02-ld2450-ltr329/manifest.json
+  tx_pin_ld2450: GPIO21
+  rx_pin_ld2450: GPIO20
+  sda_pin: GPIO6
+  scl_pin: GPIO7
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  project:
+    name: ${project_name}
+    version: ${firmware_version}
+  platformio_options:
+    board_build.flash_mode: dio
+
+preferences:
+  flash_write_interval: 5s
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_BOOTLOADER_LOG_LEVEL_NONE: y
+
+globals:
+  - id: zone_states_initialized
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+logger:
+  level: DEBUG
+  hardware_uart: USB_SERIAL_JTAG
+
+debug:
+  update_interval: 30s
+
+api:
+  reboot_timeout: 0s
+  # Check for firmware updates when an API client (HA) reconnects
+  on_client_connected:
+    then:
+      - delay: 30s
+      - component.update: firmware_update
+
+wifi:
+  power_save_mode: NONE
+  reboot_timeout: 0s
+  ap:
+    ssid: ${friendly_name} ${hotspot_suffix}
+    password: ''
+    ap_timeout: 1min
+
+captive_portal: null
+
+ota:
+  - platform: esphome
+    password: ''
+  - platform: http_request
+
+http_request:
+  verify_ssl: true
+  timeout: 20s
+  watchdog_timeout: 60s
+
+update:
+  - platform: http_request
+    id: firmware_update
+    name: "03: MCU - Firmware"
+    source: "${firmware_manifest_url}"
+    update_interval: 6h
+    device_class: firmware
+    entity_category: ""
+
+improv_serial:
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "03: ESP Reset Reason"
+      icon: mdi:anchor
+      disabled_by_default: false
+  - platform: wifi_info
+    ip_address:
+      name: "04: ESP IP Address"
+      entity_category: diagnostic
+      disabled_by_default: false
+      icon: mdi:ip-network
+    mac_address:
+      name: "05: ESP MAC"
+      entity_category: diagnostic
+      icon: mdi:ip-network
+      disabled_by_default: true
+
+i2c:
+  sda: ${sda_pin}
+  scl: ${scl_pin}
+  scan: true
+  id: bus_a
+
+sensor:
+  - platform: ltr_als_ps
+    id: ltr329
+    type: ALS
+    address: 0x29
+    update_interval: 15s
+
+    auto_mode: false
+    gain: 8X
+    integration_time: 100ms
+
+    ambient_light:
+      name: "02: Ambient Light"
+      id: ambient_light
+      accuracy_decimals: 1
+      filters:
+        - calibrate_linear:
+            method: exact
+            datapoints:
+              - 0.0 -> 0.0
+              - 20.0 -> 15.0
+              - 40.0 -> 30.0
+              - 50.0 -> 40.0
+              - 65.0 -> 75.0
+              - 85.0 -> 125.0
+              - 140.0 -> 245.0
+              - 180.0 -> 350.0
+              - 270.0 -> 550.0
+              - 350.0 -> 750.0
+              - 500.0 -> 1000.0
+              - 952.2 -> 1736.7
+
+    glass_attenuation_factor: 3.8
+
+  - platform: uptime
+    name: "02: ESP Uptime"
+    id: sys_uptime
+    update_interval: 60s
+    disabled_by_default: false
+  - platform: wifi_signal
+    name: "01: RSSI"
+    id: wifi_signal_db
+    update_interval: 60s
+    entity_category: diagnostic
+
+switch:
+  - platform: template
+    name: "06: Illuminance Fast-Update"
+    id: bh1750_fast_update
+    optimistic: true
+    entity_category: diagnostic
+    restore_mode: RESTORE_DEFAULT_OFF
+    icon: mdi:run-fast
+    disabled_by_default: true
+
+button:
+  - platform: restart
+    name: "01: MCU - Restart"
+    id: restart_esp32
+    entity_category: ''
+  - platform: factory_reset
+    name: "02: MCU - Factory reset"
+    entity_category: ''
+
+packages:
+  zone_editor: !include ../../private/zone-editor/bindings/skopos-v2l.yaml
+  hardware_verification: !include ../../private/hardware-verification/bindings/skopos-v2l.yaml

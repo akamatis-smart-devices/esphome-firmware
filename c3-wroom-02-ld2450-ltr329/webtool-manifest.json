@@ -1,0 +1,17 @@
+{
+  "name": "Akamatis Firmware",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": false,
+  "version": "1.0.0",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "firmware.factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

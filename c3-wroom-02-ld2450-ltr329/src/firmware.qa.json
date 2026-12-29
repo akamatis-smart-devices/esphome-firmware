@@ -1,0 +1,17 @@
+{
+  "model": "skopos-v2l",
+  "name": "Skopos v2L",
+  "health": {
+    "radar": "LD2450 Radar",
+    "light": "Ambient Light Sensor"
+  },
+  "readings": [
+    {"key": "presence", "label": "01: Presence", "type": "presence"},
+    {"key": "lux", "label": "02: Ambient Light", "type": "decimal", "unit": " lx", "color": "blue"},
+    {"key": "count", "label": "03: Target Count", "type": "count"},
+    {"key": "zone1", "label": "04: Zone 1 Presence", "type": "presence"},
+    {"key": "zone2", "label": "05: Zone 2 Presence", "type": "presence"},
+    {"key": "zone3", "label": "06: Zone 3 Presence", "type": "presence"}
+  ],
+  "prompt": "Move in front of the radar and cover/uncover the light sensor."
+}
